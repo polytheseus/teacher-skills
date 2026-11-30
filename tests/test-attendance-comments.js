@@ -125,6 +125,14 @@ C.forEach(function (c) {
 t("name missing", has(k.check("Leo works hard.", { name: "Ava" }), "review", /isn't in the comment/));
 t("over limit", has(k.check("Ava works hard and attends well.", { name: "Ava", limit: 10 }), "fix", /over your limit/));
 t("empty", has(k.check(""), "fix", /Nothing to check/));
+// 2026-11-30: demands that only look like strengths, and "far too many".
+t("'more of an effort' is not a strength", has(k.check("Liam has missed far too many days and must make more of an effort. Please get in touch.", { name: "Liam" }), "review", /No strength/));
+t("'needs to improve' is not a strength", has(k.check("Mia has missed school and needs to improve her attendance. Let me know if we can help.", { name: "Mia" }), "review", /No strength/));
+t("'not very confident' is not a strength", has(k.check("Mia is not very confident and has missed days. Let me know if we can help.", { name: "Mia" }), "review", /No strength/));
+t("a real strength still counts", !has(k.check("Mia works hard in lessons but has missed a number of days. We are helping with catch-up work.", { name: "Mia" }), "review", /No strength/));
+t("'far too many days' flagged", has(k.check("Liam has missed far too many days.", { name: "Liam" }), "review", /far too many days/));
+t("shared-goal tip uses US period", has(k.check("Liam needs to attend and must be on time.", { name: "Liam", style: "us" }), "review", /next quarter/));
+t("shared-goal tip uses UK period", has(k.check("Liam needs to attend and must be on time.", { name: "Liam", style: "uk" }), "review", /next term/));
 t("plain", k.plain("“Hi” — Ava’s…") === "\"Hi\", Ava's...");
 
 // Rewrites: every "instead of" is flagged; every "write" is clean (the strength check is

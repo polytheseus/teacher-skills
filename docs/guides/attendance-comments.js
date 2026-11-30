@@ -187,7 +187,7 @@
     [/\b(penalty notices?|fixed penalty|(a|the|£\s?\d+) fines?|fined|prosecut\w*|court|magistrates?|truan\w*|legal (action|proceedings|duty|responsibility)|it is the law|attendance (officer|order|contract|panel|letter)|education welfare|welfare officer|ewo|ews|parenting (contract|order)|notice to improve|child protection|safeguarding|referr(al|ed) to)\b/i, "fix", "Enforcement or legal language: \"$1\". A report comment isn't the place for warnings about fines, truancy or legal steps; your school's attendance letters and meetings are. Keep the comment to the pattern, the learning and the help on offer."],
     [/\b((parents?|carers?|you|the family) (need|needs|must|should|have to|has to) (to )?(make sure|ensure|get|bring)|your responsibility|parents'? responsibility|(get|bring) (him|her|them) (to school )?on time|no excuses?|excuses)\b/i, "fix", "Blame or pressure on the family: \"$1\". Families respond better to an offer of help (\"please let me know if anything is making mornings difficult\") than to instructions in a report."],
     [/\b(lazy|can'?t be bothered|cannot be bothered|doesn'?t bother|not bothered|doesn'?t care|does not care|unmotivated|skiv\w*|bunk\w* off|bunking|ditch\w*|cut(s|ting)? class(es)?|skip(s|ped|ping)? (school|class(es)?|lessons?)|play(s|ed|ing)? hook(e)?y)\b/i, "fix", "Label: \"$1\". It judges the student and gives no way forward. Say what happens (\"has missed some lessons during the school day\") and what will help."],
-    [/\b((poor|bad|terrible|awful|appalling|shocking|low) (attendance|punctuality|timekeeping)|unacceptable|disappointing|disappointed|habitual(ly)?|chronically late|persistently late|constantly|late every day|every single day)\b/i, "review", "\"$1\" is a verdict, not a description. Say what happened (\"has missed a number of school days this term\") and what it means for learning."],
+    [/\b((poor|bad|terrible|awful|appalling|shocking|low) (attendance|punctuality|timekeeping)|unacceptable|disappointing|disappointed|habitual(ly)?|chronically late|persistently late|constantly|late every day|every single day|(far |way )?too (many|often|much)( \w+)?)\b/i, "review", "\"$1\" is a verdict, not a description. Say what happened (\"has missed a number of school days this term\") and what it means for learning."],
     [/\b(persistent(ly)? absen\w*|severe(ly)? absen\w*|chronic(ally)? absen\w*|absenteeism|(missed|missing) (\w+ )?sessions|sessions (missed|of absence)|attendance codes?|attendance (target|threshold)|below (the )?(target|expected)|expected attendance|national average)\b/i, "note", "Jargon: \"$1\". Families may not know it, and it can read as a label. Say what happened in plain words."],
     [/\b(PA|code [A-Z])\b/, "note", "Jargon: \"$1\". Families may not know it. Say what happened in plain words."],
     [/\b(unauthori[sz]ed|authori[sz]ed absences?|unexcused|excused)\b/i, "review", "\"$1\": how each absence was recorded is on the attendance record. Repeating it in the comment reads as a judgement and invites an argument about one day."],
@@ -200,6 +200,9 @@
   ];
   var CONCERN = /\b(missed|missing|miss(es)? (school|lessons?|class(es)?|days?)|absen\w*|away from school|late\b|lateness|tard\w*|left early|leaves early|leaving early)\b/i;
   var PLAN = /\b(we are|we have|we'?ll|we will|we give|catch[- ]?up|catching up|goal|plan|help\w*|support\w*|get in touch|let me know|contact|meet|talk)\b/i;
+  // Demands that only look like strengths ("make more of an effort", "needs to improve")
+  // are removed before the strength test.
+  var NOT_STRONG = /\b((more|much more|a bigger|a greater|a real|an) effort|effort (to|is needed|needed)|(needs?|has|have|must|should|try|trying|tries|to) (to )?(\w+ )?improv\w*|not (very |as |always )?(good|well|great|kind\w*|helpful|keen|careful|confident|settled|friendly)|(isn't|is not|wasn't|was not|doesn't|does not) (\w+ )?(good|well|great|keen|settled|confident))\b/gi;
   var STRONG = /\b(works? hard|working hard|effort|kind\w*|helpful|enthusias\w*|progress\w*|settled|joins?|enjoy\w*|pride|proud|well|strong\w*|confident\w*|great|good|thoughtful|curious|creative|friendly|keen|careful|quickly|improv\w*|much more often)\b/i;
 
   function check(text, o) {
@@ -213,10 +216,10 @@
     var limit = Number(o.limit) || 0;
     if (limit && t.length > limit) issues.push({ level: "fix", msg: t.length + " characters, over your limit of " + limit + ". Drop the close, the line about work missed or the \"how we are helping\" line." });
     var needs = (t.match(/\b(needs to|must|has to|should)\b/gi) || []).length;
-    if (needs >= 2) issues.push({ level: "review", msg: "\"Needs to\", \"must\" or \"should\" " + needs + " times. Turn one into a shared goal: \"Our goal for next term is ...\"." });
+    if (needs >= 2) issues.push({ level: "review", msg: "\"Needs to\", \"must\" or \"should\" " + needs + " times. Turn one into a shared goal: \"Our goal for " + fill("{next}", o) + " is ...\"." });
     if (CONCERN.test(t)) {
       if (!PLAN.test(t)) issues.push({ level: "review", msg: "The comment names an attendance concern but no plan or invitation. Add how school is helping, a shared goal, or \"please let me know if anything is making mornings difficult\"." });
-      if (!STRONG.test(t)) issues.push({ level: "review", msg: "No strength in the comment. Lead with one true positive (\"works hard in lessons\", \"catches up quickly on missed work\") so the family reads that first." });
+      if (!STRONG.test(t.replace(NOT_STRONG, " "))) issues.push({ level: "review", msg: "No strength in the comment. Lead with one true positive (\"works hard in lessons\", \"catches up quickly on missed work\") so the family reads that first." });
     }
     var ex = (t.match(/!/g) || []).length;
     if (ex > 1) issues.push({ level: "review", msg: ex + " exclamation marks. One is plenty on a report." });
