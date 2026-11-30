@@ -131,6 +131,7 @@ t("'needs to improve' is not a strength", has(k.check("Mia has missed school and
 t("'not very confident' is not a strength", has(k.check("Mia is not very confident and has missed days. Let me know if we can help.", { name: "Mia" }), "review", /No strength/));
 t("a real strength still counts", !has(k.check("Mia works hard in lessons but has missed a number of days. We are helping with catch-up work.", { name: "Mia" }), "review", /No strength/));
 t("'far too many days' flagged", has(k.check("Liam has missed far too many days.", { name: "Liam" }), "review", /far too many days/));
+t("verdict tip uses US period", has(k.check("Liam has missed far too many days.", { name: "Liam", style: "us" }), "review", /school days this quarter/));
 t("shared-goal tip uses US period", has(k.check("Liam needs to attend and must be on time.", { name: "Liam", style: "us" }), "review", /next quarter/));
 t("shared-goal tip uses UK period", has(k.check("Liam needs to attend and must be on time.", { name: "Liam", style: "uk" }), "review", /next term/));
 t("plain", k.plain("“Hi” — Ava’s…") === "\"Hi\", Ava's...");
