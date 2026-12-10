@@ -202,6 +202,7 @@
     var counts = [0, 0, 0, 0], moved = 0, kept = 0;
     var out = qs.map(function (q) {
       var c = { line: q.line, text: q.text, time: q.time, rawCorrect: q.rawCorrect, answers: q.answers.map(function (a) { return { text: a.text }; }), correct: q.correct.slice() };
+      if (q.unit) c.unit = q.unit;
       if (c.correct.length !== 1 || c.answers.length < 2 || c.answers.length > 4 || c.correct[0] >= c.answers.length) return c;
       if (ordered(c)) { kept++; counts[c.correct[0]]++; return c; }
       var n = c.answers.length, best = [];
@@ -249,7 +250,7 @@
   function answerKey(qs, title) {
     var out = [(title || "Quiz") + ": answer key", ""];
     qs.forEach(function (q, i) {
-      out.push((i + 1) + ". " + (q.correct.length ? q.correct.map(function (c) { return LETTERS[c] + (q.answers[c] ? " (" + q.answers[c].text + ")" : ""); }).join(" and ") : "?"));
+      out.push((i + 1) + ". " + (q.correct.length ? q.correct.map(function (c) { return LETTERS[c] + (q.answers[c] ? " (" + q.answers[c].text + ")" : ""); }).join(" and ") : "?") + (q.unit ? "  [" + q.unit + "]" : ""));
     });
     return out.join("\n");
   }
@@ -258,6 +259,10 @@
     opts = opts || {};
     var qs = parse(text);
     if (!qs.length) return { ok: false, msg: "Paste at least one question with its answers first." };
+    return finish(qs, opts);
+  }
+
+  function finish(qs, opts) {
     var spreadInfo = null;
     if (opts.spread) { spreadInfo = spread(qs, opts.seed); qs = spreadInfo.questions; }
     var items = qs.map(function (q, i) { return { q: q, issues: checkQuestion(q, i) }; });
@@ -270,7 +275,95 @@
       student: studentCopy(qs, opts.title), key: answerKey(qs, opts.title), fix: fix, flags: flags, spread: spreadInfo };
   }
 
-  var api = { parse: parse, parseCorrect: parseCorrect, checkQuestion: checkQuestion, checkQuiz: checkQuiz, ordered: ordered, spread: spread,
+  // Review game builder: paste several unit quizzes one after another, each under a
+  // heading line ("Unit 1: Cells", "## Genetics", "Chapter 3"). It leaves out
+  // questions that would fail the import and repeats, gives each unit a fair share
+  // of the game (spread through the unit, not just its first questions), mixes the
+  // units so neighbouring questions come from different ones, then spreads the
+  // answer letters. The answer key names each question's unit.
+  var UNIT_HEAD = /^\s*(?:#{1,4}\s*(.+?)|(?:\*\*)?((?:unit|chapter|topic|module|lesson|week|quiz|section|part|test)\b[^?]*?))\s*$/i;
+  var NOT_UNIT = /^(?:q(?:uestion)?s?\s*\d|answers?\b|key\b|correct\b|time\b|[a-d]\s*[).:])/i;
+
+  function unitName(raw) { return clean(raw).replace(/^[#*\s]+|[*:\s]+$/g, ""); }
+
+  function splitUnits(text) {
+    var units = [], cur = null;
+    String(text || "").split(/\r?\n/).forEach(function (line) {
+      var m = !QSTART.test(line) && !OPTION.test(line) && !ANSWER.test(line) && !TIME.test(line) && line.match(UNIT_HEAD);
+      var name = m ? unitName(m[1] || m[2]) : "";
+      if (m && name && !NOT_UNIT.test(name) && name.length <= 80) { cur = { name: name, text: "" }; units.push(cur); return; }
+      if (!cur) { if (!line.trim()) return; cur = { name: "", text: "" }; units.push(cur); }
+      cur.text += line + "\n";
+    });
+    units = units.filter(function (u) { return u.text.trim(); });
+    units.forEach(function (u, i) { if (!u.name) u.name = units.length > 1 ? "Part " + (i + 1) : "Questions"; });
+    return units;
+  }
+
+  function evenly(list, k) {
+    var out = [];
+    for (var i = 0; i < k; i++) out.push(list[Math.floor((i + 0.5) * list.length / k)]);
+    return out;
+  }
+
+  function reviewPick(pools, n) {
+    var quota = pools.map(function () { return 0; });
+    for (var left = n; left > 0; left--) {
+      var best = -1;
+      pools.forEach(function (p, i) {
+        if (quota[i] >= p.length) return;
+        if (best < 0 || quota[i] < quota[best] || (quota[i] === quota[best] && p.length > pools[best].length)) best = i;
+      });
+      if (best < 0) break;
+      quota[best]++;
+    }
+    return pools.map(function (p, i) { return evenly(p, quota[i]); });
+  }
+
+  function interleave(lists) {
+    var out = [], max = Math.max.apply(null, lists.map(function (l) { return l.length; }).concat([0]));
+    for (var r = 0; r < max; r++) lists.forEach(function (l) { if (r < l.length) out.push(l[r]); });
+    return out;
+  }
+
+  function reviewBuild(text, opts) {
+    opts = opts || {};
+    var units = splitUnits(text);
+    if (!units.length) return { ok: false, msg: "Paste your unit quizzes first, each under a heading line such as \"Unit 1: Cells\"." };
+    var seen = {}, pools = [], info = [];
+    units.forEach(function (u) {
+      var qs = parse(u.text), usable = [], broken = [], dup = 0;
+      qs.forEach(function (q, i) {
+        var k = norm(q.text);
+        if (checkQuestion(q, i).some(function (x) { return x.level === "fix"; })) { broken.push(q.text || "(no question)"); return; }
+        if (k && seen[k]) { dup++; return; }
+        if (k) seen[k] = 1;
+        q.unit = u.name;
+        usable.push(q);
+      });
+      pools.push(usable);
+      info.push({ name: u.name, total: qs.length, usable: usable.length, broken: broken, dup: dup, picked: 0 });
+    });
+    var available = pools.reduce(function (s, p) { return s + p.length; }, 0);
+    if (!available) return { ok: false, msg: "None of those questions is ready to import. Check them one quiz at a time first (Check quiz above).", units: info };
+    var n = Math.min(Math.max(Number(opts.count) || 20, 1), 100);
+    var picked = reviewPick(pools, n);
+    picked.forEach(function (p, i) { info[i].picked = p.length; });
+    var order = opts.order === "unit" ? [].concat.apply([], picked) : interleave(picked);
+    var res = finish(order, { spread: opts.spread !== false, seed: opts.seed, time: opts.time, title: opts.title });
+    var fair = n / units.length, notes = [];
+    info.forEach(function (u) {
+      if (!u.total) notes.push({ level: "review", msg: u.name + ": no questions found under this heading." });
+      else if (u.usable < fair && u.picked === u.usable && units.length > 1) notes.push({ level: "note", msg: u.name + " has only " + u.usable + " question" + (u.usable === 1 ? "" : "s") + " ready, so the other units fill the rest." });
+      if (u.broken.length) notes.push({ level: "review", msg: u.name + ": left out " + u.broken.length + " question" + (u.broken.length === 1 ? "" : "s") + " that would fail the import (" + u.broken.slice(0, 2).map(function (t) { return "\u201c" + (Array.from(t).length > 50 ? Array.from(t).slice(0, 50).join("") + "\u2026" : t) + "\u201d"; }).join(", ") + (u.broken.length > 2 ? " and more" : "") + "). Fix them with Check quiz if you want them in." });
+      if (u.dup) notes.push({ level: "note", msg: u.name + ": left out " + u.dup + " question" + (u.dup === 1 ? "" : "s") + " already in an earlier unit." });
+    });
+    if (available < n) notes.push({ level: "note", msg: "You asked for " + n + " questions; there are " + available + " ready, so the game has all " + available + "." });
+    res.units = info; res.notes = notes; res.asked = n; res.available = available;
+    return res;
+  }
+
+  var api = { splitUnits: splitUnits, reviewPick: reviewPick, interleave: interleave, reviewBuild: reviewBuild, parse: parse, parseCorrect: parseCorrect, checkQuestion: checkQuestion, checkQuiz: checkQuiz, ordered: ordered, spread: spread,
     kahootRows: kahootRows, tsv: tsv, csv: csv, csvCell: csvCell, studentCopy: studentCopy, answerKey: answerKey, build: build, LIMIT_Q: LIMIT_Q, LIMIT_A: LIMIT_A };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
@@ -281,11 +374,29 @@
     "4. Why are leaves usually broad and flat?\nA) To stop water escaping\nB) To give a large surface area to absorb as much light as possible\nC) To look attractive\nD) To store food\nAnswer: B\n\n" +
     "5. What is the word equation for photosynthesis?\nA) Glucose + oxygen → carbon dioxide + water\nB) Carbon dioxide + water → glucose + oxygen\nC) Oxygen + water → glucose\nD) All of the above\nAnswer: B\nTime: 15";
 
+  var REVIEW_SAMPLE = "Unit 1: Cells\n" +
+    "1. What part of a cell controls its activities?\nA) Cell membrane\nB) Nucleus\nC) Cytoplasm\nD) Cell wall\nAnswer: B\n\n" +
+    "2. Which part is found in plant cells but NOT in animal cells?\nA) Nucleus\nB) Cell wall\nC) Cell membrane\nD) Mitochondria\nAnswer: B\n\n" +
+    "3. Where does respiration happen in a cell?\nA) Ribosomes\nB) Mitochondria\nC) Nucleus\nD) Vacuole\nAnswer: B\n\n" +
+    "4. What does the cell membrane do?\nA) Makes food\nB) Controls what goes in and out\nC) Stores genetic information\nD) Makes the cell green\nAnswer: B\n\n" +
+    "5. What do chloroplasts absorb to make food?\nA) Heat\nB) Light\nC) Sound\nD) Oxygen\nAnswer: B\n\n" +
+    "Unit 2: Genetics\n" +
+    "1. Where is most of a cell's DNA found?\nA) Cell membrane\nB) Nucleus\nC) Vacuole\nD) Cell wall\nAnswer: B\n\n" +
+    "2. How many chromosomes are in a typical human body cell?\nA) 23\nB) 46\nC) 48\nD) 92\nAnswer: B\n\n" +
+    "3. What is a gene?\nA) A type of cell\nB) A section of DNA that codes for a characteristic\nC) A whole chromosome\nD) A protein\nAnswer: B\nTime: 30\n\n" +
+    "4. Which of these is an inherited characteristic?\nA) A scar\nB) Eye colour\nC) Speaking French\nD) A tattoo\nAnswer: B\n\n" +
+    "5. In pea plants, a plant with two dominant alleles for tall stems is crossed with a short plant. What fraction of the offspring will be tall?\nA) None\nB) All\nC) Half\nD) A quarter\nAnswer: B\n\n" +
+    "Unit 3: Ecology\n" +
+    "1. What does a food chain show?\nA) Where animals live\nB) How energy passes between living things\nC) What animals eat for fun\nD) How fast plants grow\nAnswer: B\n\n" +
+    "2. What is a producer?\nA) An animal that eats plants\nB) A plant or alga that makes its own food\nC) An animal that eats other animals\nD) A living thing that breaks down dead material\nAnswer: B\n\n" +
+    "3. Which of these is a decomposer?\nA) Rabbit\nB) Fungus\nC) Oak tree\nD) Fox\nAnswer: B\n\n" +
+    "4. What do chloroplasts absorb to make food?\nA) Heat\nB) Light\nC) Sound\nD) Oxygen\nAnswer: B\n\n" +
+    "5. What is the main source of energy for most food chains?\nA) Water\nB) The Sun\nC) Soil\nD) Wind\nAnswer: B";
+
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
 
   document.addEventListener("DOMContentLoaded", function () {
     var ta = document.getElementById("kq-input"), out = document.getElementById("kq-output");
-    if (!ta || !out) return;
     var spreadOn = false;
     function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; }
     function tags(list) {
@@ -298,6 +409,10 @@
     }
     function copyBtn(id, text) {
       document.getElementById(id).addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText(text); this.textContent = "Copied"; });
+    }
+    function printOnly(box) {
+      document.querySelectorAll(".kq-printable").forEach(function (e) { e.classList.toggle("kq-print", box.contains(e)); });
+      window.print();
     }
     function run() {
       var res = build(ta.value, { spread: spreadOn, time: Number(val("kq-time")) || 20, title: val("kq-title") });
@@ -316,12 +431,40 @@
         "<button type=\"button\" id=\"kq-copy\">Copy rows for Kahoot</button> <button type=\"button\" class=\"ghost\" id=\"kq-csv\">Download CSV</button>" +
         "<pre class=\"kq-pre\">" + esc(res.tsv) + "</pre></div>" +
         "<div class=\"kq-card\"><h3>Paper copy and answer key</h3><button type=\"button\" class=\"ghost\" id=\"kq-copys\">Copy student version</button> <button type=\"button\" class=\"ghost\" id=\"kq-copyk\">Copy answer key</button> <button type=\"button\" class=\"ghost\" id=\"kq-print\">Print both</button>" +
-        "<div class=\"kq-print\"><pre class=\"kq-pre\">" + esc(res.student) + "</pre><pre class=\"kq-pre kq-key\">" + esc(res.key) + "</pre></div></div>";
+        "<div class=\"kq-printable\"><pre class=\"kq-pre\">" + esc(res.student) + "</pre><pre class=\"kq-pre kq-key\">" + esc(res.key) + "</pre></div></div>";
       out.innerHTML = html;
       copyBtn("kq-copy", res.tsv); copyBtn("kq-copys", res.student); copyBtn("kq-copyk", res.key);
       document.getElementById("kq-csv").addEventListener("click", function () { dl("kahoot-quiz.csv", res.csv, "text/csv"); });
-      document.getElementById("kq-print").addEventListener("click", function () { window.print(); });
+      document.getElementById("kq-print").addEventListener("click", function () { printOnly(out); });
     }
+    var ri = document.getElementById("kr-input"), ro = document.getElementById("kr-output");
+    if (ri && ro) {
+      var runReview = function () {
+        var res = reviewBuild(ri.value, { count: Number(val("kr-count")) || 20, order: val("kr-order"), time: Number(val("kr-time")) || 20, title: val("kr-title") || "Review game", seed: 11 });
+        if (!res.ok) { ro.innerHTML = "<p class=\"kq-tag kq-fix\">" + esc(res.msg) + "</p>"; return; }
+        var html = "<p><strong>" + res.questions.length + " question" + (res.questions.length === 1 ? "" : "s") + " from " + res.units.length + " unit" + (res.units.length === 1 ? "" : "s") + ".</strong> Answer letters spread: " + res.spread.moved + " moved" + (res.spread.kept ? ", " + res.spread.kept + " left in order (numbers, True/False)" : "") + ".</p>";
+        html += "<table><tr><th>Unit</th><th>Found</th><th>Ready</th><th>In the game</th></tr>" + res.units.map(function (u) {
+          return "<tr><td>" + esc(u.name) + "</td><td>" + u.total + "</td><td>" + u.usable + "</td><td><strong>" + u.picked + "</strong></td></tr>"; }).join("") + "</table>";
+        var notes = res.notes.concat(res.quiz).concat(res.items.reduce(function (a, it, i) { return a.concat(it.issues.filter(function (x) { return x.level !== "note"; }).map(function (x) { return { level: x.level, msg: "Q" + (i + 1) + ": " + x.msg }; })); }, []));
+        if (notes.length) html += "<ul class=\"kq-issues\">" + tags(notes) + "</ul>";
+        if (res.units.length < 2) html += "<p class=\"small\">Only one unit found. Put a heading line such as <em>Unit 2: Genetics</em> above each quiz so every unit gets its share.</p>";
+        html += "<div class=\"kq-card\"><h3>For Kahoot</h3><p class=\"small\">Copy the rows, open Kahoot's own template, click the first empty Question cell and paste.</p>" +
+          "<button type=\"button\" id=\"kr-copy\">Copy rows for Kahoot</button> <button type=\"button\" class=\"ghost\" id=\"kr-csv\">Download CSV</button>" +
+          "<pre class=\"kq-pre\">" + esc(res.tsv) + "</pre></div>" +
+          "<div class=\"kq-card\"><h3>Paper copy and answer key (with each question's unit)</h3><button type=\"button\" class=\"ghost\" id=\"kr-copys\">Copy student version</button> <button type=\"button\" class=\"ghost\" id=\"kr-copyk\">Copy answer key</button> <button type=\"button\" class=\"ghost\" id=\"kr-print\">Print both</button>" +
+          "<div class=\"kq-printable\"><pre class=\"kq-pre\">" + esc(res.student) + "</pre><pre class=\"kq-pre kq-key\">" + esc(res.key) + "</pre></div></div>";
+        ro.innerHTML = html;
+        copyBtn("kr-copy", res.tsv); copyBtn("kr-copys", res.student); copyBtn("kr-copyk", res.key);
+        document.getElementById("kr-csv").addEventListener("click", function () { dl("kahoot-review-game.csv", res.csv, "text/csv"); });
+        document.getElementById("kr-print").addEventListener("click", function () { printOnly(ro); });
+      };
+      document.getElementById("kr-run").addEventListener("click", runReview);
+      document.getElementById("kr-sample").addEventListener("click", function () {
+        ri.value = REVIEW_SAMPLE; var c = document.getElementById("kr-count"); if (c) c.value = "12";
+        var tt = document.getElementById("kr-title"); if (tt && !tt.value) tt.value = "Biology midterm review"; runReview();
+      });
+    }
+    if (!ta || !out) return;
     document.getElementById("kq-run").addEventListener("click", function () { spreadOn = false; run(); });
     document.getElementById("kq-spread").addEventListener("click", function () { spreadOn = true; run(); });
     document.getElementById("kq-sample").addEventListener("click", function () { ta.value = SAMPLE; spreadOn = false; run(); });

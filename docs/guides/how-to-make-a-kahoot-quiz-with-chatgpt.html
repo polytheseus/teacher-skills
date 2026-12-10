@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to make a Kahoot quiz with ChatGPT (and import it)</title>
-<meta name="description" content="Make a Kahoot quiz with ChatGPT, Gemini or Claude in ten minutes: a prompt that fits the import limits, a free checker for wrong keys, and how to import.">
+<meta name="description" content="Make a Kahoot quiz with ChatGPT, Gemini or Claude in ten minutes: a prompt that fits the import limits, a free checker for wrong keys, a midterm review game builder, and how to import.">
 <link rel="canonical" href="https://polytheseus.com/teacher-skills/guides/how-to-make-a-kahoot-quiz-with-chatgpt">
 <meta property="og:title" content="How to make a Kahoot quiz with ChatGPT, and import it from a spreadsheet">
 <meta property="og:description" content="A prompt that fits Kahoot's import limits, a free checker for AI-written quizzes, and the import steps.">
@@ -32,7 +32,7 @@ td.good{background:#f4fbf8}
 @media print{body *{visibility:hidden}.kq-print,.kq-print *{visibility:visible}.kq-print{position:absolute;left:0;top:0;width:100%}.kq-print .kq-pre{white-space:pre-wrap;border:0;background:none}.kq-key{page-break-before:always}}
 </style>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to make a Kahoot quiz with ChatGPT and import it from a spreadsheet", "datePublished": "2026-10-27", "dateModified": "2026-10-27", "author": {"@type": "Organization", "name": "polytheseus", "url": "https://polytheseus.com/"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can ChatGPT make a Kahoot quiz?", "acceptedAnswer": {"@type": "Answer", "text": "Not directly, but it can write the questions in the right shape. Ask for 4 options, the answer letter and a time limit per question, with questions under 95 characters and answers under 60. Check the answer key, then paste the rows into Kahoot's spreadsheet template and import it in the Kahoot creator."}}, {"@type": "Question", "name": "How do I import questions into Kahoot from a spreadsheet?", "acceptedAnswer": {"@type": "Answer", "text": "Download Kahoot's quiz template, fill in one question per row (question, up to 4 answers, time limit, and the number of the correct answer), and save it as .xlsx. Then create a quiz, choose to import a spreadsheet, and upload the file. Kahoot lists any rows with errors so you can fix them or skip them."}}, {"@type": "Question", "name": "What is the Kahoot character limit?", "acceptedAnswer": {"@type": "Answer", "text": "Kahoot's spreadsheet import help gives 95 characters for a question and 60 for each answer, including spaces. The Kahoot creator itself allows longer questions, so a question that fits in the editor can still be rejected by the importer. Keep to 95 and 60 when importing."}}, {"@type": "Question", "name": "What time limits can a Kahoot question have when imported?", "acceptedAnswer": {"@type": "Answer", "text": "The import template accepts 5, 10, 20, 30, 60 or 120 seconds. If a time limit is missing or not one of those, Kahoot sets it to 20 seconds."}}, {"@type": "Question", "name": "Why does ChatGPT always put the correct answer as B?", "acceptedAnswer": {"@type": "Answer", "text": "AI tools often place the correct answer in the same position, usually B or C, and make it the longest option. Students notice within a few questions. Ask it to vary the positions, then check: the checker on this page counts the positions and can move the answers so each letter is used about equally."}}, {"@type": "Question", "name": "Can I import a Kahoot from Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Fill in the template in Google Sheets if you like, then use File, Download, Microsoft Excel (.xlsx) and import that file. Kahoot's importer takes .xlsx files up to 1 MB."}}]}]}
+{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to make a Kahoot quiz with ChatGPT and import it from a spreadsheet", "datePublished": "2026-10-27", "dateModified": "2026-12-10", "author": {"@type": "Organization", "name": "polytheseus", "url": "https://polytheseus.com/"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can ChatGPT make a Kahoot quiz?", "acceptedAnswer": {"@type": "Answer", "text": "Not directly, but it can write the questions in the right shape. Ask for 4 options, the answer letter and a time limit per question, with questions under 95 characters and answers under 60. Check the answer key, then paste the rows into Kahoot's spreadsheet template and import it in the Kahoot creator."}}, {"@type": "Question", "name": "How do I import questions into Kahoot from a spreadsheet?", "acceptedAnswer": {"@type": "Answer", "text": "Download Kahoot's quiz template, fill in one question per row (question, up to 4 answers, time limit, and the number of the correct answer), and save it as .xlsx. Then create a quiz, choose to import a spreadsheet, and upload the file. Kahoot lists any rows with errors so you can fix them or skip them."}}, {"@type": "Question", "name": "What is the Kahoot character limit?", "acceptedAnswer": {"@type": "Answer", "text": "Kahoot's spreadsheet import help gives 95 characters for a question and 60 for each answer, including spaces. The Kahoot creator itself allows longer questions, so a question that fits in the editor can still be rejected by the importer. Keep to 95 and 60 when importing."}}, {"@type": "Question", "name": "What time limits can a Kahoot question have when imported?", "acceptedAnswer": {"@type": "Answer", "text": "The import template accepts 5, 10, 20, 30, 60 or 120 seconds. If a time limit is missing or not one of those, Kahoot sets it to 20 seconds."}}, {"@type": "Question", "name": "Why does ChatGPT always put the correct answer as B?", "acceptedAnswer": {"@type": "Answer", "text": "AI tools often place the correct answer in the same position, usually B or C, and make it the longest option. Students notice within a few questions. Ask it to vary the positions, then check: the checker on this page counts the positions and can move the answers so each letter is used about equally."}}, {"@type": "Question", "name": "How do I make a midterm review Kahoot from my old quizzes?", "acceptedAnswer": {"@type": "Answer", "text": "Paste the unit quizzes you already have into the review game builder on this page, each under a heading such as “Unit 1: Cells”, and choose how many questions you want. It gives each unit an equal share from across the unit, leaves out repeats and questions that would fail Kahoot's import, mixes the units, spreads the answer letters, and gives you rows for Kahoot's spreadsheet template plus a paper copy and an answer key that names each question's unit."}}, {"@type": "Question", "name": "Can I import a Kahoot from Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "Fill in the template in Google Sheets if you like, then use File, Download, Microsoft Excel (.xlsx) and import that file. Kahoot's importer takes .xlsx files up to 1 MB."}}]}]}
 </script>
 <!-- pt:head -->
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -63,13 +63,14 @@ td.good{background:#f4fbf8}
     <p class="eyebrow"><a href="../">Teacher Skills</a> · Guide</p>
     <h1>How to make a Kahoot quiz with ChatGPT (and import it from a spreadsheet)</h1>
     <p class="lede">ChatGPT, Gemini and Claude can write twenty quiz questions in a minute. Getting them into Kahoot without retyping, and without a wrong answer key or every answer being B, takes a few more steps. Here's a prompt that fits Kahoot's import limits, a free checker that catches the usual AI quiz mistakes and gives you rows to paste, and the import steps.</p>
-    <p class="byline">Updated 27 October 2026 · Kahoot, plus Quizizz/Wayground, Blooket and paper quizzes · About a 7-minute read</p>
+    <p class="byline">Updated 10 December 2026 · Kahoot, plus Quizizz/Wayground, Blooket and paper quizzes · About a 7-minute read</p>
   </div>
 </header>
 <main class="wrap">
 
 <div class="answer">
   <p><strong>The short version:</strong> ask the AI for questions in a fixed format: 4 options, the answer letter and a time limit, with <em>questions under 95 characters and answers under 60</em> (Kahoot's import limits). Paste the result into the <a href="#checker">checker below</a>, fix what it flags and spread the answers across A to D. Copy the rows into Kahoot's own spreadsheet template, save it as .xlsx, then in the Kahoot creator choose to import a spreadsheet. Check every answer yourself before the class plays it.</p>
+  <p><strong>Midterm or semester review?</strong> Paste your unit quizzes into the <a href="#review">review game builder</a>: it picks a fair share from each unit and mixes them.</p>
 </div>
 
 <h2>Step 1: ask for the questions in Kahoot's shape</h2>
@@ -123,6 +124,30 @@ My notes:
 </details>
 <style>.pt-embed-box{margin:6px 0 24px;font-size:15.5px}.pt-embed-box summary{cursor:pointer;font-weight:700}.pt-embed-box textarea{width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,Consolas,monospace;padding:8px;border:1px solid #dedad2;border-radius:5px}.pt-embed-box button{font:inherit;font-weight:800;border:2px solid #24272b;border-radius:6px;padding:6px 14px;cursor:pointer;background:#ffd21f;margin-top:6px}</style>
 <!-- /pt:embed -->
+
+<section id="review">
+<h2>Midterm or semester review game from your unit quizzes</h2>
+<p>A review kahoot works best when every unit gets its turn and the questions jump between units, so students have to recall rather than ride a run of questions on the same topic. Picking 20 questions by hand from four old quizzes takes a while; this does it in one go.</p>
+<ol>
+  <li>Paste the quizzes you already made this semester, one after another, each under a heading line: <em>Unit 1: Cells</em>, <em>## Genetics</em>, <em>Chapter 3</em> or <em>Week 5 - Forces</em>. Any of the formats the checker above reads will do.</li>
+  <li>Choose how many questions. It gives each unit an equal share, taken from across the unit rather than just its first questions. If a unit is short, the others fill the gap.</li>
+  <li>It leaves out questions that would fail the import (too long, no answer marked) and questions already used in an earlier unit, and tells you which.</li>
+  <li>It mixes the units (or keeps them in order if you prefer), spreads the answer letters, and gives you the rows for Kahoot, a paper copy, and an answer key that names each question's unit, so a wrong answer tells you which unit to go back to.</li>
+</ol>
+<div class="tool">
+  <div class="grid">
+    <label>Game title (for the paper copy) <input id="kr-title" placeholder="Biology midterm review"></label>
+    <label>Questions in the game <select id="kr-count"><option>10</option><option>12</option><option>15</option><option selected>20</option><option>25</option><option>30</option><option>40</option></select></label>
+    <label>Order <select id="kr-order"><option value="mix" selected>Mixed (units take turns)</option><option value="unit">Unit by unit</option></select></label>
+    <label>Time limit when none is given <select id="kr-time"><option>10</option><option selected>20</option><option>30</option><option>60</option></select></label>
+  </div>
+  <label for="kr-input" class="small">Your unit quizzes, each under a heading</label>
+  <textarea id="kr-input" placeholder="Unit 1: Cells&#10;1. What part of a cell controls its activities?&#10;A) Cell membrane&#10;B) Nucleus&#10;C) Cytoplasm&#10;D) Cell wall&#10;Answer: B&#10;&#10;Unit 2: Genetics&#10;1. ..."></textarea>
+  <button type="button" id="kr-run">Build the review game</button> <button type="button" class="ghost" id="kr-sample">Try an example</button>
+  <div id="kr-output" aria-live="polite"></div>
+</div>
+<p class="small">No saved quizzes? Give ChatGPT, Gemini or Claude your notes for each unit and ask for "8 questions per unit, each unit under its own heading line, in the format from Step 1". Then check the answers yourself before building the game: the builder checks the shape of each question, not whether its answer is right.</p>
+</section>
 
 <h2>Step 3: import it into Kahoot</h2>
 <ol>
@@ -180,6 +205,7 @@ My notes:
 <details><summary>What is the Kahoot character limit?</summary><p>Kahoot's spreadsheet import help gives 95 characters for a question and 60 for each answer, including spaces. The Kahoot creator itself allows longer questions, so a question that fits in the editor can still be rejected by the importer. Keep to 95 and 60 when importing.</p></details>
 <details><summary>What time limits can a Kahoot question have when imported?</summary><p>The import template accepts 5, 10, 20, 30, 60 or 120 seconds. If a time limit is missing or not one of those, Kahoot sets it to 20 seconds.</p></details>
 <details><summary>Why does ChatGPT always put the correct answer as B?</summary><p>AI tools often place the correct answer in the same position, usually B or C, and make it the longest option. Students notice within a few questions. Ask it to vary the positions, then check: the checker on this page counts the positions and can move the answers so each letter is used about equally.</p></details>
+<details><summary>How do I make a midterm review Kahoot from my old quizzes?</summary><p>Paste the unit quizzes you already have into the review game builder on this page, each under a heading such as “Unit 1: Cells”, and choose how many questions you want. It gives each unit an equal share from across the unit, leaves out repeats and questions that would fail Kahoot's import, mixes the units, spreads the answer letters, and gives you rows for Kahoot's spreadsheet template plus a paper copy and an answer key that names each question's unit.</p></details>
 <details><summary>Can I import a Kahoot from Google Sheets?</summary><p>Fill in the template in Google Sheets if you like, then use File, Download, Microsoft Excel (.xlsx) and import that file. Kahoot's importer takes .xlsx files up to 1 MB.</p></details>
 
 <section class="cta">

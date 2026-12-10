@@ -134,5 +134,75 @@ var sres = kq.build(quiz(8, function () { return "B"; }), { spread: true, seed: 
 t("build with spread", sres.spread.moved === 6 && !has(sres.quiz, "review", /answers are/));
 t("fix count", kq.build("1. Q?\nA) x\nB) y").fix === 1);
 
+// Review game builder
+function unitQuiz(name, n, tag) {
+  var out = name ? [name] : [];
+  for (var i = 1; i <= n; i++) out.push(i + ". " + tag + " question " + i + "?\nA) w" + i + "\nB) x" + i + "\nC) y" + i + "\nD) z" + i + "\nAnswer: B");
+  return out.join("\n\n");
+}
+var su = kq.splitUnits("Unit 1: Cells\n" + unitQuiz("", 2, "c") + "\n\n## Genetics\n" + unitQuiz("", 2, "g") + "\n\n**Chapter 3**\n" + unitQuiz("", 1, "e"));
+t("three units", su.length === 3);
+t("unit names", su.map(function (u) { return u.name; }).join("|") === "Unit 1: Cells|Genetics|Chapter 3");
+t("unit text has questions", kq.parse(su[1].text).length === 2);
+t("no headings = one unit", kq.splitUnits(unitQuiz("", 3, "a")).length === 1 && kq.splitUnits(unitQuiz("", 3, "a"))[0].name === "Questions");
+t("### Question 1 isn't a unit", kq.splitUnits("### Question 1\nWhat?\nA) x\nB) y\nAnswer: A\n### Question 2\nWhy?\nA) x\nB) y\nAnswer: B").length === 1);
+t("### Answer key isn't a unit", kq.splitUnits("## Forces\n1. Q?\nA) x\nB) y\nAnswer: A\n### Answer key").length === 1);
+t("question with ? isn't a unit", kq.splitUnits("Unit 1\n1. Q?\nA) x\nB) y\nAnswer: A\nTopic sentence: which is best?\nA) x\nB) y\nAnswer: B").length === 1);
+t("text before first heading kept", kq.splitUnits(unitQuiz("", 1, "p") + "\n\nUnit 2: Forces\n" + unitQuiz("", 1, "f")).map(function (u) { return u.name; }).join("|") === "Part 1|Unit 2: Forces");
+t("empty heading dropped", kq.splitUnits("Unit 1\n\nUnit 2\n" + unitQuiz("", 1, "f")).length === 1);
+t("Week heading with dash", kq.splitUnits("Week 2 - Forces\n" + unitQuiz("", 1, "f"))[0].name === "Week 2 - Forces");
+
+var pick = kq.reviewPick([[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16, 17, 18, 19, 20], [21, 22, 23, 24, 25, 26, 27, 28, 29, 30]], 12);
+t("equal shares", pick.map(function (p) { return p.length; }).join() === "4,4,4");
+t("spread through unit", pick[0].join() === "2,4,7,9");
+t("no repeats in a unit", pick.every(function (p) { return p.length === new Set(p).size; }));
+var pick2 = kq.reviewPick([[1, 2], [3, 4, 5, 6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16]], 12);
+t("small unit gives all, others fill", pick2.map(function (p) { return p.length; }).join() === "2,5,5");
+var pick3 = kq.reviewPick([[1, 2, 3], [4, 5, 6, 7]], 20);
+t("ask more than there are", pick3[0].length === 3 && pick3[1].length === 4);
+var pick4 = kq.reviewPick([[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13, 14]], 7);
+t("remainder to the bigger unit", pick4.map(function (p) { return p.length; }).join() === "3,4");
+t("interleave", kq.interleave([[1, 2, 3], [4], [5, 6]]).join() === "1,4,5,2,6,3");
+
+var three = "Unit 1: Cells\n" + unitQuiz("", 8, "cells") + "\n\nUnit 2: Genetics\n" + unitQuiz("", 8, "genes") + "\n\nUnit 3: Ecology\n" + unitQuiz("", 8, "eco");
+var rb = kq.reviewBuild(three, { count: 15, title: "Midterm", seed: 5 });
+t("review ok", rb.ok && rb.questions.length === 15);
+t("five per unit", rb.units.map(function (u) { return u.picked; }).join() === "5,5,5");
+t("mixed order", rb.questions.slice(0, 3).map(function (q) { return q.unit; }).join("|") === "Unit 1: Cells|Unit 2: Genetics|Unit 3: Ecology");
+t("letters spread", !has(rb.quiz, "review", /answers are/) && rb.spread.moved > 6);
+t("key names unit", /^1\. [A-D] \(.+\)  \[Unit 1: Cells\]$/m.test(rb.key));
+t("student copy no units", rb.student.indexOf("Unit 1") < 0 && /^Midterm\n/.test(rb.student));
+t("rows for kahoot", rb.rows.length === 15 && rb.rows[0].length === 7);
+t("correct answer survives spread", rb.questions.every(function (q) { return /^x\d+$/.test(q.answers[q.correct[0]].text); }));
+var rbu = kq.reviewBuild(three, { count: 6, order: "unit" });
+t("unit by unit order", rbu.questions.map(function (q) { return q.unit.slice(5, 6); }).join("") === "112233");
+t("no spread when asked", kq.reviewBuild(three, { count: 6, spread: false }).questions.every(function (q) { return q.correct[0] === 1; }));
+t("default 20", kq.reviewBuild(three).questions.length === 20);
+t("cap 100", kq.reviewBuild(three, { count: 500 }).asked === 100);
+
+var withBad = "Unit 1\n" + unitQuiz("", 3, "a") + "\n\n4. " + "x".repeat(120) + "?\nA) p\nB) q\nAnswer: A\n\nUnit 2\n" + unitQuiz("", 3, "b") + "\n\n4. a question 1?\nA) w1\nB) x1\nAnswer: B";
+var rw = kq.reviewBuild(withBad, { count: 20 });
+t("broken left out", rw.units[0].broken.length === 1 && rw.units[0].usable === 3);
+t("broken noted", rw.notes.some(function (n) { return n.level === "review" && /Unit 1: left out 1 question that would fail/.test(n.msg); }));
+t("duplicate across units left out", rw.units[1].dup === 1 && rw.units[1].usable === 3);
+t("short of count noted", rw.notes.some(function (n) { return /there are 6 ready/.test(n.msg); }) && rw.questions.length === 6);
+t("no review flags on the game itself", rw.fix === 0);
+var thin = kq.reviewBuild("Unit A\n" + unitQuiz("", 2, "a") + "\n\nUnit B\n" + unitQuiz("", 9, "b"), { count: 10 });
+t("thin unit note", thin.notes.some(function (n) { return /Unit A has only 2 questions ready/.test(n.msg); }) && thin.units[1].picked === 8);
+t("nothing usable", !kq.reviewBuild("Unit 1\n1. Q?\nA) x\nB) y").ok);
+t("empty input", !kq.reviewBuild("").ok);
+
+// The page's own example
+var src = require("fs").readFileSync(__dirname + "/../docs/guides/kahoot-quiz-checker.js", "utf8");
+var sample = eval(src.match(/var REVIEW_SAMPLE = ([\s\S]*?");\n/)[1]);
+var rs = kq.reviewBuild(sample, { count: 12, title: "Biology midterm review", seed: 11 });
+t("sample: 3 units", rs.units.length === 3 && rs.units.map(function (u) { return u.name; }).join("|") === "Unit 1: Cells|Unit 2: Genetics|Unit 3: Ecology");
+t("sample: long pea question left out", rs.units[1].broken.length === 1 && rs.units[1].usable === 4);
+t("sample: repeated chloroplast question left out", rs.units[2].dup === 1 && rs.units[2].usable === 4);
+t("sample: 4 each", rs.units.map(function (u) { return u.picked; }).join() === "4,4,4" && rs.questions.length === 12);
+t("sample: numbers kept in order", rs.questions.filter(function (q) { return /chromosomes/.test(q.text); }).every(function (q) { return q.answers[0].text === "23"; }));
+t("sample: no fixes", rs.fix === 0);
+t("sample: correct answers intact", rs.questions.every(function (q) { return ["Nucleus", "Cell wall", "Mitochondria", "Controls what goes in and out", "Light", "46", "A section of DNA that codes for a characteristic", "Eye colour", "How energy passes between living things", "A plant or alga that makes its own food", "Fungus", "The Sun"].indexOf(q.answers[q.correct[0]].text) >= 0; }));
+
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
