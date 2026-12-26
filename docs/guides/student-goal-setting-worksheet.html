@@ -24,8 +24,8 @@
 .kc-ok{background:#dcefe8;color:#22604f}
 td.bad{background:#fff4ef}
 td.good{background:#f4fbf8}
-#gs-sheet{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0;font-size:15px;color:#1d1d1f}
-#gs-sheet h3{margin:0 0 12px;font-size:1.3rem}
+#gs-sheet,.gs-sheet{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0;font-size:15px;color:#1d1d1f}
+.gs-sheet h3{margin:0 0 12px;font-size:1.3rem}
 .gs-band{font-size:12px;font-weight:700;color:#555;border:1px solid #999;border-radius:999px;padding:1px 8px;vertical-align:middle;margin-left:6px}
 .gs-row{margin:0 0 12px;line-height:1.9}
 .gs-big{font-size:1.08em}
@@ -39,11 +39,14 @@ td.good{background:#f4fbf8}
 .gs-box{border:1px solid #999;border-radius:8px;height:70px;margin:0 0 12px}
 .gs-stars{font-size:1.6em;letter-spacing:4px}
 .gs-k2{font-size:17px}
+.gs-tracker table{width:100%;border-collapse:collapse}.gs-tracker td,.gs-tracker th{border:1px solid #999;padding:6px;height:2.2em;vertical-align:top;font-size:13px}
+#gs-cout .gs-sheet{margin-bottom:18px}
 .gs-foot{font-size:11px;color:#777;margin:10px 0 0}
 .ex{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
-@media print{body>*:not(main),main>*:not(#builder),#builder>*:not(.tool),#builder .tool>*:not(#gs-out),#gs-out>*:not(#gs-sheet){display:none!important}
-main.wrap{max-width:none;padding:0!important;margin:0}#builder .tool{border:0;padding:0;margin:0}#gs-sheet{border:0;padding:0;margin:0}
-html,body{background:#fff!important}.gs-line{border-bottom-color:#555}.gs-draw{height:300px}.gs-box{height:150px}.gs-row{margin-bottom:20px}.gs-steps li{margin-bottom:14px}
+@media print{body>*:not(main),main>*:not(#builder),#builder>*:not(.tool),#builder .tool:not(.gs-pc)>*:not(#gs-out),#builder .tool.gs-pc>*:not(#gs-cout),#gs-out>*:not(.gs-sheet),#gs-cout>*:not(.gs-sheet):not(.gs-tracker){display:none!important}
+#gs-cout .gs-sheet{break-after:page}.gs-tracker td{height:3.4em}
+main.wrap{max-width:none;padding:0!important;margin:0}#builder .tool{border:0;padding:0;margin:0}.gs-sheet{border:0!important;padding:0!important;margin:0!important}
+html,body{background:#fff!important}.gs-line{border-bottom-color:#555}.gs-draw{height:250px}.gs-box{height:150px}.gs-row{margin-bottom:20px}.gs-steps li{margin-bottom:14px}
 @page{margin:14mm}}
 </style>
 <script type="application/ld+json">
@@ -95,7 +98,7 @@ html,body{background:#fff!important}.gs-line{border-bottom-color:#555}.gs-draw{h
 <main class="wrap">
 
 <div class="answer">
-  <p><strong>The short version:</strong> a good student goal sheet has one goal that names a <em>skill or habit</em> (not a grade), a measure the teacher already uses, a date 4–8 weeks away, two or three steps the student controls, and an "if it gets hard" plan. Check in every two weeks for two minutes. Print a <a href="#blank">blank sheet</a>, or use the <a href="#builder">maker below</a> to fill one in.</p>
+  <p><strong>The short version:</strong> a good student goal sheet has one goal that names a <em>skill or habit</em> (not a grade), a measure the teacher already uses, a date 4–8 weeks away, two or three steps the student controls, and an "if it gets hard" plan. Check in every two weeks for two minutes. Print a <a href="#blank">blank sheet</a>, use the <a href="#builder">maker below</a> to fill one in, or make <a href="#class">a sheet for every student at once</a>.</p>
 </div>
 
 <section id="builder">
@@ -119,6 +122,13 @@ html,body{background:#fff!important}.gs-line{border-bottom-color:#555}.gs-draw{h
   </div>
   <button type="button" id="gs-run">Make the goal sheet</button> <button type="button" class="ghost" id="gs-blank">Blank sheet</button>
   <div id="gs-out" aria-live="polite"></div>
+  <h3 id="class">Whole class in one print</h3>
+  <p>One line per student: initials or a first name, then the focus, then (optional) where they are now and the target. Or write the student's own goal starting "I will..." and it's checked first. It uses the age group, wording and weeks above, and prints one sheet per student plus a tracker for you on the last page.</p>
+  <label class="full" for="gs-class">Your class list (up to 40 lines)</label>
+  <textarea id="gs-class" rows="6" placeholder="A.K., fluency, 68 wpm, 85 wpm&#10;R.M., homework, 2 of 5, 5 of 5&#10;J.T., times tables&#10;Sam - I will read for 20 minutes every night"></textarea>
+  <p class="small">Focus names that work: sight words, punctuation, adding, finishing work, asking for help, carpet (K-2); fluency, comprehension, times tables, paragraphs, homework, checking (3-5); deadlines, tests, evidence, corrections, reading, notes (6-12).</p>
+  <button type="button" id="gs-crun">Make the class set</button>
+  <div id="gs-cout" aria-live="polite"></div>
 </div>
 </section>
 <!-- pt:next -->
@@ -187,7 +197,7 @@ html,body{background:#fff!important}.gs-line{border-bottom-color:#555}.gs-draw{h
   <li>Decide together: <strong>keep going</strong>, <strong>change a step</strong>, <strong>goal met: set the next one</strong>, or <strong>reset to a smaller goal</strong>. A missed goal is information, not failure. Say so.</li>
 </ol>
 </div>
-<p>Keep a tracker just for you, never on the wall:</p>
+<p>Keep a tracker just for you, never on the wall (the <a href="#class">whole-class maker</a> prints one with your check-in dates):</p>
 <table>
 <thead><tr><th>Student</th><th>Goal (short)</th><th>Start</th><th>Target</th><th>Check-in 1</th><th>Check-in 2</th><th>Status</th></tr></thead>
 <tbody>

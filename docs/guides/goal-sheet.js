@@ -147,7 +147,7 @@
   function sheet(band, style, f, opts) {
     var w = WORDS[style], blank = !f, h = [];
     var name = opts.name || "", date = blank ? "" : opts.date;
-    h.push('<div id="gs-sheet" class="gs-' + band + '">');
+    h.push('<div class="gs-sheet gs-' + band + '"' + (opts.single ? ' id="gs-sheet"' : "") + ">");
     h.push('<h3>' + (band === "k2" ? "My goal" : band === "35" ? "My goal for the rest of the year" : "Goal setting") +
            ' <span class="gs-band">' + esc(w.band[band]) + "</span></h3>");
     if (band === "k2") {
@@ -230,11 +230,101 @@
     if (f && band !== "k2" && !$("gs-tgt").value.trim())
       out += '<p class="small">No target typed, so the measure says <b>[target: your call]</b>. Pick a step the student could reach with practice in ' +
              weeks + " weeks, using your school's own benchmarks.</p>";
-    out += sheet(band, style, f, { name: $("gs-name").value.trim(), date: fmtDate(end, style), today: fmtDate(now, style), checks: checks,
+    out += sheet(band, style, f, { single: true, name: $("gs-name").value.trim(), date: fmtDate(end, style), today: fmtDate(now, style), checks: checks,
                                    cur: $("gs-cur").value.trim(), tgt: $("gs-tgt").value.trim() });
     out += '<p><button type="button" id="gs-print">Print this sheet</button> <span class="small">Every line on the sheet can be edited: click it and type.</span></p>';
     $("gs-out").innerHTML = out;
-    $("gs-print").addEventListener("click", function () { window.print(); });
+    $("gs-print").addEventListener("click", function () { printOnly("gs-out"); });
+  }
+
+  function printOnly(id) {
+    $("gs-out").parentNode.classList.toggle("gs-pc", id === "gs-cout");
+    window.print();
+  }
+
+  // ---- whole class: one line per student -> one sheet each + a teacher-only tracker ----
+  var ALIAS = {
+    sight: ["sight", "tricky", "words", "hfw", "high frequency"], sentences: ["capital", "full stop", "period", "punctuation", "sentence"],
+    add10: ["add", "adding", "number facts", "facts to 10", "addition"], finish: ["finish", "finishing", "complete", "work done"],
+    help: ["help", "asking", "ask", "stuck"], carpet: ["carpet", "listen", "listening", "rug"],
+    fluency: ["fluency", "fluent", "read aloud", "wpm", "words a minute", "reading speed"], retell: ["retell", "comprehension", "understanding", "understand"],
+    facts: ["times tables", "times table", "tables", "multiplication", "facts", "mtc"], paragraph: ["paragraph", "paragraphs", "writing"],
+    homework: ["homework", "hand in", "turn in"], check: ["check", "checking", "careless", "mistakes"],
+    deadlines: ["deadline", "deadlines", "on time", "missing", "late work", "missing work", "assignments"], tests: ["test", "tests", "study", "studying", "revision", "revise", "exam"],
+    evidence: ["evidence", "essay", "essays", "pee", "quote"], corrections: ["correction", "corrections", "correcting", "redo", "quiz"],
+    reading: ["reading", "read daily", "read every day", "independent reading", "20 minutes"], notes: ["notes", "focus", "phone", "note taking", "note-taking"]
+  };
+
+  function matchFocus(text, band) {
+    var t = " " + text.toLowerCase().replace(/[^a-z0-9 -]+/g, " ").replace(/\s+/g, " ").trim() + " ", best = null, bestLen = 0;
+    FOCUS[band].forEach(function (f) {
+      var labels = ["us", "uk"].map(function (st) { return fill(f.label, WORDS[st]).toLowerCase().replace(/[^a-z0-9 -]+/g, " ").replace(/\s+/g, " ").trim(); });
+      (ALIAS[f.key] || []).concat([f.key], labels).forEach(function (a) {
+        if (t.indexOf(" " + a + " ") >= 0 && a.length > bestLen) { best = f; bestLen = a.length; }
+      });
+    });
+    return best;
+  }
+
+  // "A.K., fluency, 68 wpm, 85 wpm"  or  "R.M. - I will hand in my homework every Friday"  (comma, tab, dash or colon after the name)
+  function parseClass(text, band) {
+    var rows = [], lines = String(text).split(/\r?\n/);
+    lines.forEach(function (raw, i) {
+      var l = raw.trim();
+      if (!l) return;
+      var parts = l.split(/\s*(?:,|\t|;|\s[-–—:]\s|:\s)\s*/);
+      var name = (parts.shift() || "").trim(), rest = parts.join(", ").trim(), row = { line: i + 1, name: name, notes: [] };
+      if (!rest) { row.error = "Add a focus after the name, e.g. \"" + name + ", " + fill(FOCUS[band][0].label, WORDS.us).toLowerCase() + "\"."; rows.push(row); return; }
+      if (/^(i will|i'm going to|i am going to|i can)\b/i.test(rest)) {
+        row.own = rest.replace(/\s+/g, " ");
+        row.notes = checkGoal(row.own, band).filter(function (n) { return n[0] !== "ok"; });
+      } else {
+        var bits = rest.split(/\s*,\s*/);
+        row.focus = matchFocus(bits[0], band);
+        if (!row.focus) row.error = "Couldn't match \"" + bits[0] + "\" to a focus for this age group. Use one of the focus names, or write the goal as \"I will...\".";
+        if (band !== "k2") { row.cur = (bits[1] || "").trim(); row.tgt = (bits[2] || "").trim(); }
+      }
+      if (name.split(/\s+/).length > 1 && /^[A-Z][a-z]+\s+[A-Z][a-z]+/.test(name))
+        row.notes.push(["review", "Full name: first names or initials are enough on a goal sheet, and keep full names out of any AI tool."]);
+      rows.push(row);
+    });
+    return rows;
+  }
+
+  function makeClass() {
+    var band = $("gs-band").value, style = $("gs-style").value, w = WORDS[style];
+    var weeks = parseInt($("gs-weeks").value, 10) || 6, now = new Date(), end = new Date(now), checks = [];
+    end.setDate(end.getDate() + weeks * 7);
+    for (var k = 2; k < weeks; k += 2) { var c = new Date(now); c.setDate(c.getDate() + k * 7); checks.push(fmtDate(c, style)); }
+    var rows = parseClass($("gs-class").value, band), out = [], sheets = [], tr = [], problems = [];
+    if (!rows.length) { $("gs-class").focus(); return; }
+    if (rows.length > 40) { $("gs-cout").innerHTML = '<p class="small">That\'s ' + rows.length + " lines. Do up to 40 at a time.</p>"; return; }
+    rows.forEach(function (r) {
+      var label = r.name || "Line " + r.line;
+      if (r.error) { problems.push("<li>" + tag("fix") + "<b>" + esc(label) + ":</b> " + esc(r.error) + "</li>"); return; }
+      r.notes.forEach(function (n) { problems.push("<li>" + tag(n[0]) + "<b>" + esc(label) + ":</b> " + esc(n[1]) + "</li>"); });
+      var f = r.own ? { goal: r.own, know: "", measure: "{cur} → {tgt}", steps: ["", "", ""], ifthen: "", obstacle: "", plan: "" } : r.focus;
+      sheets.push(sheet(band, style, f, { name: r.name, date: fmtDate(end, style), today: fmtDate(now, style), checks: checks, cur: r.cur, tgt: r.tgt }));
+      var short = r.own ? (r.own.length > 48 ? r.own.slice(0, 46) + "…" : r.own) : fill(r.focus.label, w);
+      tr.push("<tr><td>" + esc(r.name) + "</td><td>" + esc(short) + "</td>" + (band === "k2" ? "" : "<td>" + esc(r.cur || "") + "</td><td>" + esc(r.tgt || "") + "</td>") +
+              checks.map(function () { return "<td></td>"; }).join("") + "<td></td></tr>");
+    });
+    if (problems.length) out.push('<ul class="kc-issues">' + problems.join("") + "</ul>");
+    if (!sheets.length) { $("gs-cout").innerHTML = out.join(""); return; }
+    var missingTgt = band !== "k2" && rows.some(function (r) { return !r.error && !r.tgt; });
+    if (missingTgt) out.push('<p class="small">Lines without a target say <b>[target: your call]</b> on the sheet. Fill them in by hand, or add "now, target" after the focus.</p>');
+    out.push('<p><button type="button" id="gs-cprint">Print ' + sheets.length + " sheet" + (sheets.length > 1 ? "s" : "") + ' + tracker</button> <span class="small">One sheet per page, then your tracker on the last page. Every line can be edited before you print.</span></p>');
+    out.push(sheets.join(""));
+    out.push('<div class="gs-tracker"><h3>Goal tracker: teacher only, keep it off the wall</h3><table><thead><tr><th>Student</th><th>Goal</th>' +
+             (band === "k2" ? "" : "<th>Start</th><th>Target</th>") + checks.map(function (d) { return "<th>Check-in " + esc(d) + "</th>"; }).join("") +
+             "<th>Goal date " + esc(fmtDate(end, style)) + "</th></tr></thead><tbody>" + tr.join("") + "</tbody></table>" +
+             '<p class="small">At each check-in: keep going, change a step, goal met (set the next one), or reset to a smaller goal.</p></div>');
+    $("gs-cout").innerHTML = out.join("");
+    $("gs-cprint").addEventListener("click", function () {
+      var f = document.createElement("iframe"); f.hidden = true; f.tabIndex = -1; f.setAttribute("aria-hidden", "true");
+      f.src = "/get/teacher-skills/goalsheet-class-print"; document.body.appendChild(f);
+      printOnly("gs-cout");
+    });
   }
 
   function init() {
@@ -243,11 +333,12 @@
     $("gs-focus").addEventListener("change", ownToggle);
     $("gs-run").addEventListener("click", function () { make(false); });
     $("gs-blank").addEventListener("click", function () { make(true); });
+    if ($("gs-crun")) $("gs-crun").addEventListener("click", makeClass);
     var q = /[?&]sheet=blank-(k2|35|612)(?:-(us|uk))?/.exec(location.search);
     if (q) { $("gs-band").value = q[1]; if (q[2]) $("gs-style").value = q[2]; }
     focusList();
     if (q) make(true);
   }
-  if (typeof module !== "undefined") module.exports = { checkGoal: checkGoal, FOCUS: FOCUS, WORDS: WORDS, fill: fill };
+  if (typeof module !== "undefined") module.exports = { checkGoal: checkGoal, parseClass: parseClass, matchFocus: matchFocus, FOCUS: FOCUS, WORDS: WORDS, fill: fill };
   if (typeof document !== "undefined") init();
 })();
