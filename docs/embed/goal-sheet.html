@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student goal sheet maker (free tool) | Polytheseus</title>
+<meta name="robots" content="noindex, follow">
+<link rel="stylesheet" href="/assets/brand.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+.tool{background:#fff;border:2px solid var(--accent2);border-radius:16px;padding:18px 20px;margin:20px 0}
+.tool textarea{font:15px/1.5 inherit;font-family:inherit;width:100%;min-height:70px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tool input,.tool select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+.tool .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px 16px;margin:10px 0}
+.tool .grid label,.tool label.full{font-size:14px;display:flex;flex-direction:column;gap:3px}
+.tool button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;background:var(--accent2);color:#fff;margin:8px 8px 0 0}
+.tool button.ghost{background:transparent;color:var(--accent2);border:2px solid var(--accent2)}
+.kc-issues{padding-left:18px}.kc-issues li{font-size:15px;margin-bottom:6px}
+.kc-tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;text-transform:uppercase}
+.kc-fix{background:#fbe0d8;color:#a33a22}
+.kc-review{background:#f8ecd0;color:#7a5a17}
+.kc-ok{background:#dcefe8;color:#22604f}
+td.bad{background:#fff4ef}
+td.good{background:#f4fbf8}
+#gs-sheet,.gs-sheet{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0;font-size:15px;color:#1d1d1f}
+.gs-sheet h3{margin:0 0 12px;font-size:1.3rem}
+.gs-band{font-size:12px;font-weight:700;color:#555;border:1px solid #999;border-radius:999px;padding:1px 8px;vertical-align:middle;margin-left:6px;white-space:nowrap;display:inline-block}
+.gs-row{margin:0 0 12px;line-height:1.9}
+.gs-big{font-size:1.08em}
+.gs-label{margin:0 0 4px}
+.gs-line{display:inline;border-bottom:1px solid #777;padding:0 2px;min-width:6em;outline:0}
+.gs-line:empty{display:inline-block;min-width:14em;height:1.3em;vertical-align:bottom}
+.gs-steps .gs-line:empty,.gs-big .gs-line:empty{min-width:75%}
+.gs-steps{margin:0 0 12px;padding-left:24px}.gs-steps li{margin-bottom:6px;line-height:1.9}
+.gs-two{display:flex;flex-wrap:wrap;gap:0 24px}
+.gs-draw{border:1px dashed #999;border-radius:10px;height:150px;margin:0 0 12px}
+.gs-box{border:1px solid #999;border-radius:8px;height:70px;margin:0 0 12px}
+.gs-stars{font-size:1.6em;letter-spacing:4px}
+.gs-k2{font-size:17px}
+.gs-tracker table{width:100%;border-collapse:collapse}.gs-tracker td,.gs-tracker th{border:1px solid #999;padding:6px;height:2.2em;vertical-align:top;font-size:13px}
+#gs-cout .gs-sheet{margin-bottom:18px}
+.gs-foot{font-size:11px;color:#777;margin:10px 0 0}
+.ex{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+#gs-cout .gs-sheet{break-after:page}.gs-tracker td{height:3.4em}
+main.wrap{max-width:none;padding:0!important;margin:0}#builder .tool{border:0;padding:0;margin:0}.gs-sheet{border:0!important;padding:0!important;margin:0!important}
+html,body{background:#fff!important}.gs-line{border-bottom-color:#555}.gs-draw{height:250px}.gs-box{height:150px}.gs-row{margin-bottom:20px}.gs-steps li{margin-bottom:14px}
+@page{margin:14mm}}
+</style>
+<style>
+body{background:var(--bg)}
+.pt-embed-main{max-width:900px;margin:0 auto;padding:4px 14px 10px}
+.pt-embed-main h2{margin-top:12px}
+.pt-embed-by{font:14px/1.5 "Inter","Segoe UI",system-ui,sans-serif;color:#5d6268;margin:10px 0 0;padding-top:8px;border-top:1px solid #dedad2}
+@media print{.pt-embed-by{display:none}}
+</style>
+</head>
+<body>
+<main class="pt-embed-main">
+<h2>Free goal sheet maker</h2>
+<div class="tool">
+  <p>Pick the age group and a focus, and it fills in a goal sheet with a goal sentence, steps, an if-then plan and check-in dates. Or type your own goal and it checks it first. Every line on the sheet can be edited before you print. Nothing you type leaves this page or is saved.</p>
+  <div class="grid">
+    <label>Age group <select id="gs-band"><option value="k2">K-2 (talk it, draw it)</option><option value="35" selected>Grades 3-5</option><option value="612">Grades 6-12</option></select></label>
+    <label>Wording <select id="gs-style"><option value="us">US (grade, math, period)</option><option value="uk">UK (year, maths, full stop)</option></select></label>
+    <label>Focus <select id="gs-focus"></select></label>
+    <label>Weeks to the goal date <select id="gs-weeks"><option>4</option><option selected>6</option><option>8</option></select></label>
+    <label>Student first name or initials (optional) <input id="gs-name" placeholder="Leave blank to write it by hand"></label>
+  </div>
+  <div class="grid" id="gs-measure">
+    <label>Where they are now (optional) <input id="gs-cur" placeholder="e.g. 68 words a minute, 3 missing"></label>
+    <label>Target (optional, your call) <input id="gs-tgt" placeholder="e.g. 85 words a minute, 0 missing"></label>
+  </div>
+  <div id="gs-own-wrap" hidden>
+    <label class="full" for="gs-own">The student's goal, in their words</label>
+    <textarea id="gs-own" placeholder="I will get better at reading"></textarea>
+  </div>
+  <button type="button" id="gs-run">Make the goal sheet</button> <button type="button" class="ghost" id="gs-blank">Blank sheet</button>
+  <div id="gs-out" aria-live="polite"></div>
+  <h3 id="class">Whole class in one print</h3>
+  <p>One line per student: initials or a first name, then the focus, then (optional) where they are now and the target. Or write the student's own goal starting "I will..." and it's checked first. It uses the age group, wording and weeks above, and prints one sheet per student plus a tracker for you on the last page.</p>
+  <label class="full" for="gs-class">Your class list (up to 40 lines)</label>
+  <textarea id="gs-class" rows="6" placeholder="A.K., fluency, 68 wpm, 85 wpm&#10;R.M., homework, 2 of 5, 5 of 5&#10;J.T., times tables&#10;Sam - I will read for 20 minutes every night"></textarea>
+  <p class="small">Focus names that work: sight words, punctuation, adding, finishing work, asking for help, carpet (K-2); fluency, comprehension, times tables, paragraphs, homework, checking (3-5); deadlines, tests, evidence, corrections, reading, notes (6-12).</p>
+  <button type="button" id="gs-crun">Make the class set</button>
+  <div id="gs-cout" aria-live="polite"></div>
+</div>
+<p class="pt-embed-by">Free tool by <a href="https://polytheseus.com/" target="_blank" rel="noopener">Polytheseus</a> · <a href="https://polytheseus.com/teacher-skills/guides/student-goal-setting-worksheet#builder" target="_blank" rel="noopener">Full guide and how to use it</a> · Nothing you type leaves your browser.</p>
+</main>
+<script src="../guides/goal-sheet.js"></script>
+<script>
+(function () {
+  var last = 0;
+  function send() {
+    var h = Math.ceil(document.documentElement.scrollHeight);
+    if (h !== last && window.parent !== window) { last = h; window.parent.postMessage({ptHeight: h}, "*"); }
+  }
+  addEventListener("load", send);
+  if (window.ResizeObserver) new ResizeObserver(send).observe(document.body);
+  else setInterval(send, 700);
+})();
+</script>
+</body>
+</html>
